@@ -438,10 +438,12 @@ async function triggerSelfUpdate() {
 
   if (selfUpdatePoll) clearInterval(selfUpdatePoll);
   selfUpdatePoll = setInterval(async () => {
-    const s = await fetch('/api/self-update/status').then(r => r.json()).catch(() => ({ running: false }));
+    // The api goes away while it's being recreated; keep waiting until it's back
+    const s = await fetch('/api/self-update/status').then(r => r.json()).catch(() => ({ status: 'restarting', running: true }));
     if (s.status === 'pulling') btn.textContent = 'Pulling...';
     else if (s.status === 'pruning') btn.textContent = 'Pruning...';
     else if (s.status === 'rebuilding') btn.textContent = 'Rebuilding...';
+    else if (s.status === 'restarting') btn.textContent = 'Restarting...';
 
     if (!s.running) {
       clearInterval(selfUpdatePoll);
@@ -449,8 +451,8 @@ async function triggerSelfUpdate() {
       btn.disabled = false;
       btn.textContent = 'Update Dashboard';
       showToast(s.message || 'Dashboard updated');
-      // Reload to pick up any HTML/JS changes
-      if (s.status === 'done') {
+      // Reload to pick up any HTML/JS changes ("idle" = the api was just recreated)
+      if (s.status !== 'failed') {
         setTimeout(() => window.location.reload(), 1500);
       }
     }

@@ -7,11 +7,13 @@ The main dashboard nginx stays up the entire time.
 Usage: python3 update.py
 """
 
+import fcntl
 import json
 import os
 import shutil
 import subprocess
 
+LOCK_FILE      = os.path.join(os.path.dirname(__file__), ".update.lock")
 REPOS_FILE     = os.path.join(os.path.dirname(__file__), "repos.json")
 PROJECTS_DIR   = os.path.join(os.path.dirname(__file__), "projects")
 DASHBOARD_JSON = os.path.join(os.path.dirname(__file__), "dashboard", "projects.json")
@@ -112,6 +114,14 @@ def has_remote_changes(project_dir, auth_url):
 
 
 def main():
+    # Cron and the dashboard button can both start a run; overlapping runs clobber projects.json
+    lock = open(LOCK_FILE, "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("Another update is already running — exiting.")
+        return
+
     with open(REPOS_FILE) as f:
         repos = json.load(f)
 
