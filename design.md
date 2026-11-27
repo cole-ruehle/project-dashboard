@@ -32,6 +32,7 @@ graph TD
         P7["cooking-reference\nweb :3013 · api :8003"]
         P8["financial-report-generator\nweb :3015 · api :8005 · db :5435"]
         P9["workout-site\nweb :3017 · api :8007 · db :5436"]
+        P10["visa-strength\nweb :3019"]
     end
 
     Browser -->|"direct :300x"| Projects
@@ -60,6 +61,7 @@ graph TD
 | Gym Tracker frontend | 3017 |
 | Gym Tracker backend | 8007 |
 | Gym Tracker db | 5436 |
+| Passport Atlas | 3019 |
 
 ## Data Flow
 
