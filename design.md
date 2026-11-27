@@ -24,7 +24,6 @@ graph TD
     subgraph Projects["projects/ (cloned repos)"]
         direction LR
         P1["flight-finder\nweb :3001 · api :8001 · db :5433"]
-        P2["prediction-market\nweb :3003 · db :5434"]
         P3["dj-website\nweb :3005"]
         P4["personal-website\nweb :3007"]
         P5["weather-aopp\nweb :3009"]
@@ -47,8 +46,6 @@ graph TD
 | Flight Finder frontend | 3001 |
 | Flight Finder backend | 8001 |
 | Flight Finder db | 5433 |
-| Prediction Market frontend | 3003 |
-| Prediction Market db | 5434 |
 | DJ Website | 3005 |
 | Personal Website | 3007 |
 | Weather App | 3009 |

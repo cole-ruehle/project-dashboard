@@ -20,15 +20,6 @@
     "color": "#ef4444"
   },
   {
-    "name": "prediction-market",
-    "label": "Prediction Market",
-    "description": "Browse and trade on prediction market outcomes",
-    "git_url": "https://github.com/cole-ruehle/prediction-market",
-    "port": 3003,
-    "db_port": 5434,
-    "color": "#6366f1"
-  },
-  {
     "name": "dj-website",
     "label": "DJ Website",
     "description": "DJ transitions management system with song and set tracking",
