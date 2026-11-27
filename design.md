@@ -24,14 +24,13 @@ graph TD
     subgraph Projects["projects/ (cloned repos)"]
         direction LR
         P1["flight-finder\nweb :3001 · api :8001 · db :5433"]
-        P2["prediction-market\nweb :3003 · db :5434"]
         P3["dj-website\nweb :3005"]
         P4["personal-website\nweb :3007"]
         P5["weather-aopp\nweb :3009"]
-        P6["airline-simulator\nweb :3011"]
         P7["cooking-reference\nweb :3013 · api :8003"]
         P8["financial-report-generator\nweb :3015 · api :8005 · db :5435"]
         P9["workout-site\nweb :3017 · api :8007 · db :5436"]
+        P10["visa-strength\nweb :3019"]
     end
 
     Browser -->|"direct :300x"| Projects
@@ -46,12 +45,9 @@ graph TD
 | Flight Finder frontend | 3001 |
 | Flight Finder backend | 8001 |
 | Flight Finder db | 5433 |
-| Prediction Market frontend | 3003 |
-| Prediction Market db | 5434 |
 | DJ Website | 3005 |
 | Personal Website | 3007 |
 | Weather App | 3009 |
-| Airline Simulator | 3011 |
 | Cooking Reference frontend | 3013 |
 | Cooking Reference backend | 8003 |
 | Financial Report Generator frontend | 3015 |
@@ -60,6 +56,7 @@ graph TD
 | Gym Tracker frontend | 3017 |
 | Gym Tracker backend | 8007 |
 | Gym Tracker db | 5436 |
+| Passport Atlas | 3019 |
 
 ## Data Flow
 
