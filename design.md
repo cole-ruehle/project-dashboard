@@ -27,7 +27,6 @@ graph TD
         P3["dj-website\nweb :3005"]
         P4["personal-website\nweb :3007"]
         P5["weather-aopp\nweb :3009"]
-        P6["airline-simulator\nweb :3011"]
         P7["cooking-reference\nweb :3013 · api :8003"]
         P8["financial-report-generator\nweb :3015 · api :8005 · db :5435"]
         P9["workout-site\nweb :3017 · api :8007 · db :5436"]
@@ -49,7 +48,6 @@ graph TD
 | DJ Website | 3005 |
 | Personal Website | 3007 |
 | Weather App | 3009 |
-| Airline Simulator | 3011 |
 | Cooking Reference frontend | 3013 |
 | Cooking Reference backend | 8003 |
 | Financial Report Generator frontend | 3015 |
