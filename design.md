@@ -64,4 +64,5 @@ graph TD
 2. **setup.py** clones each repo in `repos.json`, fetches shared secrets from Doppler (if `DOPPLER_TOKEN` set), merges with `envs/<name>.env` (local overrides Doppler), runs `docker-compose up -d --build` in each project dir with configured ports, writes status to `dashboard/projects.json`.
 3. **api.py** exposes `/api/status` (reads `projects.json`), `/api/update` (runs `update.py` in background), and `/api/self-update` (git pulls the dashboard repo, prunes Docker cache, rebuilds containers if Dockerfiles changed).
 4. **nginx** serves `dashboard/index.html` + `repos.json` (read from a read-only mount of the repo root, so `git pull` changes show up immediately) and proxies `/api/` to the api container.
-5. **update.py** fetches each remote, skips unchanged repos, rebuilds only what changed.
+5. **update.py** fetches each remote, skips unchanged repos, rebuilds only what changed (and retries failed or interrupted ones), and stops containers of projects removed from `repos.json`. A lock file prevents overlapping runs (cron + button).
+6. **Self-update** restarts api + nginx when `docker-compose.yml`, a Dockerfile, `api.py` or `nginx.conf` changed, via a short-lived helper container that mounts the repo at its real host path (compose run from inside the api container would resolve paths wrongly).

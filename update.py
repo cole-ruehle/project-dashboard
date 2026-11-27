@@ -226,6 +226,17 @@ def main():
             statuses[name] = {**repo, "status": "running"}
         write_statuses(statuses)
 
+    # Projects removed from repos.json: stop their containers (volumes kept) and drop their status
+    active = {r["name"] for r in repos}
+    for name in sorted(os.listdir(PROJECTS_DIR)):
+        project_dir = os.path.join(PROJECTS_DIR, name)
+        if name in active or not find_compose(project_dir):
+            continue
+        print(f"\n[{name}] no longer in repos.json — stopping containers")
+        stream(["docker-compose", "down"], cwd=project_dir)
+        statuses.pop(name, None)
+    write_statuses(statuses)
+
     print("\nUpdate complete.")
 
 
