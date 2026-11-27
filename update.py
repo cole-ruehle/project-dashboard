@@ -7,11 +7,13 @@ The main dashboard nginx stays up the entire time.
 Usage: python3 update.py
 """
 
+import fcntl
 import json
 import os
 import shutil
 import subprocess
 
+LOCK_FILE      = os.path.join(os.path.dirname(__file__), ".update.lock")
 REPOS_FILE     = os.path.join(os.path.dirname(__file__), "repos.json")
 PROJECTS_DIR   = os.path.join(os.path.dirname(__file__), "projects")
 DASHBOARD_JSON = os.path.join(os.path.dirname(__file__), "dashboard", "projects.json")
@@ -112,6 +114,14 @@ def has_remote_changes(project_dir, auth_url):
 
 
 def main():
+    # Cron and the dashboard button can both start a run; overlapping runs clobber projects.json
+    lock = open(LOCK_FILE, "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("Another update is already running — exiting.")
+        return
+
     with open(REPOS_FILE) as f:
         repos = json.load(f)
 
@@ -215,6 +225,17 @@ def main():
             print(f"  Running at http://localhost:{port}")
             statuses[name] = {**repo, "status": "running"}
         write_statuses(statuses)
+
+    # Projects removed from repos.json: stop their containers (volumes kept) and drop their status
+    active = {r["name"] for r in repos}
+    for name in sorted(os.listdir(PROJECTS_DIR)):
+        project_dir = os.path.join(PROJECTS_DIR, name)
+        if name in active or not find_compose(project_dir):
+            continue
+        print(f"\n[{name}] no longer in repos.json — stopping containers")
+        stream(["docker-compose", "down"], cwd=project_dir)
+        statuses.pop(name, None)
+    write_statuses(statuses)
 
     print("\nUpdate complete.")
 

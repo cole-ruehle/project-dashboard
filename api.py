@@ -33,23 +33,45 @@ def _run_update():
         _running = False
 
 
+def _git(*args):
+    return subprocess.run(["git", *args], cwd=WORKSPACE, capture_output=True, text=True)
+
+
+def _restart_dashboard_containers():
+    """Recreate api + nginx via a helper container that sees the repo at its real host path.
+
+    Running docker-compose in this container directly would resolve `.` to /workspace on the host
+    and use the wrong project name; the helper also survives this container being replaced.
+    """
+    info = json.loads(subprocess.run(["docker", "inspect", "dashboard-api"],
+                                     capture_output=True, text=True, check=True).stdout)[0]
+    host_dir = next(m["Source"] for m in info["Mounts"] if m["Destination"] == WORKSPACE)
+    project  = info["Config"]["Labels"]["com.docker.compose.project"]
+    return subprocess.run(
+        ["docker", "run", "--rm", "--sig-proxy=false",
+         "-v", "/var/run/docker.sock:/var/run/docker.sock",
+         "-v", f"{host_dir}:{host_dir}", "-w", host_dir,
+         info["Config"]["Image"],
+         "docker-compose", "-p", project, "up", "-d", "--build", "--force-recreate", "--no-deps",
+         "api", "dashboard"],
+        capture_output=True, text=True,
+    )
+
+
 def _run_self_update():
     global _self_updating, _self_update_status
     try:
         _self_update_status = {"status": "pulling"}
 
         # Ensure git trusts the workspace directory (owned by host user, container runs as root)
-        subprocess.run(["git", "config", "--global", "--add", "safe.directory", "*"],
-                       capture_output=True, text=True)
+        _git("config", "--global", "--add", "safe.directory", "*")
 
-        # Git pull
-        result = subprocess.run(["git", "pull"], cwd=WORKSPACE, capture_output=True, text=True)
+        old_head = _git("rev-parse", "HEAD").stdout.strip()
+        result = _git("pull")
         if result.returncode != 0:
             _self_update_status = {"status": "failed", "message": f"git pull failed: {result.stderr.strip()}"}
             return
-
-        pull_output = result.stdout.strip()
-        already_up_to_date = "Already up to date" in pull_output
+        changed = _git("diff", "--name-only", old_head, "HEAD").stdout.split()
 
         # Docker prune: build cache + dangling images (not named volumes — projects use those)
         _self_update_status = {"status": "pruning"}
@@ -57,20 +79,19 @@ def _run_self_update():
         subprocess.run(["docker", "image", "prune", "-a", "-f"], capture_output=True, text=True)
         subprocess.run(["docker", "container", "prune", "-f"], capture_output=True, text=True)
 
-        # Check if Dockerfiles changed in the pull
-        needs_rebuild = False
-        if not already_up_to_date:
-            diff = subprocess.run(["git", "diff", "HEAD~1", "--name-only"],
-                                  cwd=WORKSPACE, capture_output=True, text=True)
-            changed = diff.stdout.strip().split("\n") if diff.stdout.strip() else []
-            needs_rebuild = any(f.startswith("Dockerfile") or f == "docker-compose.yml" for f in changed)
+        # index.html, repos.json and update.py are read live; these only take effect on restart
+        needs_restart = any(f.startswith("Dockerfile") or f in ("docker-compose.yml", "api.py", "dashboard/nginx.conf")
+                            for f in changed)
 
-        if needs_rebuild:
+        if needs_restart:
             _self_update_status = {"status": "rebuilding"}
-            subprocess.run(["docker-compose", "up", "-d", "--build"],
-                           cwd=WORKSPACE, capture_output=True, text=True)
+            result = _restart_dashboard_containers()
+            # Normally never reached: the restart replaces this container
+            if result.returncode != 0:
+                _self_update_status = {"status": "failed", "message": f"Rebuild failed: {result.stderr.strip()[-300:]}"}
+                return
             _self_update_status = {"status": "done", "message": "Pulled + rebuilt containers"}
-        elif already_up_to_date:
+        elif not changed:
             _self_update_status = {"status": "done", "message": "Already up to date (pruned Docker cache)"}
         else:
             _self_update_status = {"status": "done", "message": "Pulled latest code (no rebuild needed)"}
